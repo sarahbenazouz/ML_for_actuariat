@@ -1,10 +1,8 @@
 """
-actuarial.py -- Noyau actuariel du projet ActuarAI (IMAFA 2026-2027)
-
 Rente viagère PAYABLE A TERME ECHU (fin d'année), TEMPORAIRE (n annuités au plus)
 et DIFFEREE (m' ans), tarifée avec la table de mortalité générationnelle TGF05.
 
-Notations (celles de l'énoncé)
+Notations
     x    âge à la souscription                 n    nombre d'annuités
     m    nombre de primes (début d'année,      i    taux technique (ex. 0.015)
          de 0 à m-1, tant que l'assuré vit)    A    montant de la rente annuelle
@@ -46,6 +44,8 @@ from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
+
+import random
 
 AGE_MAX = 120
 GEN_MIN, GEN_MAX = 1900, 2005
@@ -122,7 +122,9 @@ def _somme_actualisee(age: int, generation: int, i: float, k_debut: int, k_fin: 
     s = _survie_vecteur(age, generation, k_fin)
     return float(np.sum(v ** k * s[k]))
 
-
+def combinaison_valide(m: int, n: int, mp: int) -> bool:
+    """Règle du projet : les primes ne dépassent pas le différé, m <= m' + 1."""
+    return m >= 1 and n >= 1 and mp >= 0 and m <= mp + 1
 # --------------------------------------------------------------------------
 # Validation des paramètres
 # --------------------------------------------------------------------------
@@ -140,12 +142,11 @@ def _verifier_age_generation(x: int, generation: int) -> None:
 
 def _verifier(x, m, n, i, A, mp, generation) -> None:
     _verifier_age_generation(x, generation)
-    if m < 1 or n < 1 or mp < 0:
-        raise ValueError("il faut m >= 1, n >= 1 et m' >= 0")
-    if i <= -1:
-        raise ValueError("taux technique i doit être > -1")
-    if A < 0:
-        raise ValueError("le montant de rente A doit être positif")
+    if not combinaison_valide(m, n, mp):
+        raise ValueError(
+            f"combinaison invalide (m={m}, n={n}, m'={mp}) : "
+            "il faut m >= 1, n >= 1, m' >= 0 et m <= m' + 1"
+        )
 
 
 # --------------------------------------------------------------------------
@@ -211,7 +212,7 @@ def reserves(x, m, n, i, A, mp, generation, type_prime: str = "annuelle") -> np.
 # Auto-contrôles : `python actuarial.py`
 # --------------------------------------------------------------------------
 if __name__ == "__main__":
-    x, m, n, i, A, mp, g = 40, 10, 20, 0.015, 1000, 5, 1986
+    x, m, n, i, A, mp, g = 40, 2, 20, 0.015, 1000, 5, 1986
     pu, p = prix(x, m, n, i, A, mp, g)
     print(f"Cas test x={x} m={m} n={n} i={i} A={A} m'={mp} génération={g}")
     print(f"  prime unique   = {pu:.2f}")
@@ -223,4 +224,10 @@ if __name__ == "__main__":
     assert abs(reserve(x, m, n, i, A, mp, g, 0, "unique") - pu) < 1e-8
     assert abs(reserve(x, m, n, i, A, mp, g, mp + n)) < 1e-8
     print(f"  espérance de vie à 60 ans, génération 1966 : {esperance_vie(60, 1966):.2f} ans")
+    for m_, mp_, n_ in [(10, 0, 5), (40, 5, 1)]:
+        try:
+            prix(40, m_, n_, 0.01, 100, mp_, 1986)
+            raise AssertionError("combinaison invalide acceptée")
+        except ValueError:
+            pass
     print("Contrôles OK.")
