@@ -2,7 +2,7 @@
 Rente viagère PAYABLE A TERME ECHU (fin d'année), TEMPORAIRE (n annuités au plus)
 et DIFFEREE (m' ans), tarifée avec la table de mortalité générationnelle TGF05.
 
-Notations
+Notations (celles de l'énoncé)
     x    âge à la souscription                 n    nombre d'annuités
     m    nombre de primes (début d'année,      i    taux technique (ex. 0.015)
          de 0 à m-1, tant que l'assuré vit)    A    montant de la rente annuelle
@@ -44,8 +44,6 @@ from typing import NamedTuple
 
 import numpy as np
 import pandas as pd
-
-import random
 
 AGE_MAX = 120
 GEN_MIN, GEN_MAX = 1900, 2005
@@ -147,6 +145,10 @@ def _verifier(x, m, n, i, A, mp, generation) -> None:
             f"combinaison invalide (m={m}, n={n}, m'={mp}) : "
             "il faut m >= 1, n >= 1, m' >= 0 et m <= m' + 1"
         )
+    if i <= -1:
+        raise ValueError("taux technique i doit être > -1")
+    if A < 0:
+        raise ValueError("le montant de rente A doit être positif")
 
 
 # --------------------------------------------------------------------------
@@ -209,7 +211,7 @@ def reserves(x, m, n, i, A, mp, generation, type_prime: str = "annuelle") -> np.
 
 
 # --------------------------------------------------------------------------
-# Auto-contrôles : `python actuarial.py`
+# Auto-contrôles
 # --------------------------------------------------------------------------
 if __name__ == "__main__":
     x, m, n, i, A, mp, g = 40, 2, 20, 0.015, 1000, 5, 1986
