@@ -1,9 +1,17 @@
 from pathlib import Path
+import shutil
+import numpy as np
 import pandas as pd
 import streamlit as st
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+from sklearn.model_selection import train_test_split
+from sklearn.neural_network import MLPRegressor
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
 
 from actuarial import GEN_MAX, GEN_MIN, age_min, prix, reserve
 from dataset import generer_dataset
+from ml import CIBLES, preparer_features
 
 st.set_page_config(
     page_title="ActuarAI | Calculateur actuariel",
@@ -145,10 +153,19 @@ div.stDownloadButton>button { border:1px solid #b9d8d5; color:#08776f; backgroun
 </div>
 """, unsafe_allow_html=True)
 
-TABLE_PATH = Path(__file__).resolve().parent / "tgf05.csv"
+PROJECT_DIR = Path(__file__).resolve().parent
+TABLE_PATH = PROJECT_DIR / "tgf05.csv"
+TABLE_ACTUARIAL_PATH = PROJECT_DIR / "data" / "tgf05.csv"
+
 if not TABLE_PATH.exists():
     st.error("Le fichier tgf05.csv est introuvable. Placez-le à côté de app.py.")
     st.stop()
+
+# actuarial.py attend data/tgf05.csv, alors que le CSV du dépôt est à la racine.
+# Cette copie locale évite de modifier le fichier actuarial.py de l'équipe.
+if not TABLE_ACTUARIAL_PATH.exists():
+    TABLE_ACTUARIAL_PATH.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(TABLE_PATH, TABLE_ACTUARIAL_PATH)
 
 # Paramètres du contrat
 st.sidebar.markdown("## Paramètres du contrat")
@@ -189,7 +206,7 @@ else:
         c2.metric("Prime annuelle actuarielle", f"{pa:,.2f} €")
 
         st.markdown("#### Évaluation des réserves")
-        t = st.slider("Date d'évaluation (t, en années)", min_value=0, max_value=mp+n, value=0,
+        t = st.slider("Date d'évaluation (t, en années)", min_value=0, max_value=mp+n, value=0, key="date_evaluation",
                       help="Déplacez le curseur pour observer l'évolution des réserves au cours du contrat.")
         reserve_annuelle = reserve(x, m, n, i, A, mp, generation, t, "annuelle")
         reserve_unique = reserve(x, m, n, i, A, mp, generation, t, "unique")
@@ -241,10 +258,150 @@ if "dataset_actuarai" in st.session_state:
     st.download_button("Télécharger le dataset (CSV)", data=csv_data,
                        file_name="dataset_actuarai.csv", mime="text/csv")
 
-# 3. Intégration ML
+# 3. Estimations Machine Learning — réseau de neurones
 st.divider()
 st.markdown('<div class="eyebrow">03 / Intelligence artificielle</div>', unsafe_allow_html=True)
-st.markdown('<div class="section-heading">Estimations Machine Learning</div>', unsafe_allow_html=True)
-st.markdown('<div class="section-caption">Espace réservé à la comparaison entre les calculs actuariels et les prédictions des modèles.</div>', unsafe_allow_html=True)
-st.info("Les prédictions ML ne sont pas encore activées. Cette section pourra être connectée aux modèles entraînés par l'équipe lorsqu'ils seront disponibles (fichiers .pkl ou .joblib, variables d'entrée et scores associés).")
-st.markdown('<div class="footer">ActuarAI · Calcul actuariel et Machine Learning · Interface de démonstration</div>', unsafe_allow_html=True)
+st.markdown('<div class="section-heading">Estimations par réseau de neurones</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="section-caption">Un réseau de neurones MLP est entraîné sur le dataset généré, '
+    'puis utilisé pour estimer les primes et les réserves du contrat sélectionné.</div>',
+    unsafe_allow_html=True,
+)
+st.info(
+    "Le réseau utilise le prétraitement actuariel défini dans ml.py : variables explicatives "
+    "adaptées à chaque cible et apprentissage sur les montants rapportés à A. "
+    "Les prédictions sont ensuite reconverties en euros."
+)
+
+@st.cache_resource(show_spinner=False)
+def entrainer_reseaux_neurones(df_entrainement: pd.DataFrame):
+    """Entraîne un MLP par cible et calcule les scores sur un jeu de test."""
+    if len(df_entrainement) < 20:
+        raise ValueError("Il faut au moins 20 observations pour entraîner et évaluer le réseau.")
+
+    modeles = {}
+    scores = {}
+    for cible in CIBLES:
+        X = preparer_features(df_entrainement, cible)
+        y_unitaire = df_entrainement[cible] / df_entrainement["A"]
+        A_values = df_entrainement["A"]
+
+        X_train, X_test, y_train, y_test, _, A_test = train_test_split(
+            X, y_unitaire, A_values, test_size=0.2, random_state=42
+        )
+
+        reseau = Pipeline([
+            ("scaler", StandardScaler()),
+            ("model", MLPRegressor(
+                hidden_layer_sizes=(32,),
+                activation="relu",
+                solver="lbfgs",
+                alpha=0.1,
+                max_iter=2000,
+                tol=1e-3,
+                random_state=42,
+            )),
+        ])
+        reseau.fit(X_train, y_train)
+        prediction_test_euros = reseau.predict(X_test) * A_test.to_numpy()
+        vrai_test_euros = y_test.to_numpy() * A_test.to_numpy()
+
+        modeles[cible] = reseau
+        scores[cible] = {
+            "RMSE (€)": float(np.sqrt(mean_squared_error(vrai_test_euros, prediction_test_euros))),
+            "MAE (€)": float(mean_absolute_error(vrai_test_euros, prediction_test_euros)),
+            "R²": float(r2_score(vrai_test_euros, prediction_test_euros)),
+            "Observations train": int(len(X_train)),
+            "Observations test": int(len(X_test)),
+        }
+    return modeles, scores
+
+
+if st.button("Entraîner le réseau de neurones", type="primary"):
+    try:
+        with st.spinner("Entraînement des quatre réseaux de neurones en cours..."):
+            if "dataset_actuarai" not in st.session_state:
+                st.session_state["dataset_actuarai"] = generer_dataset(N, seed=42)
+            df_ml = st.session_state["dataset_actuarai"]
+            if len(df_ml) < 20:
+                st.error("Le dataset contient moins de 20 lignes. Augmentez N à au moins 20.")
+            else:
+                modeles_ml, scores_ml = entrainer_reseaux_neurones(df_ml)
+                st.session_state["modeles_reseaux_actuarai"] = modeles_ml
+                st.session_state["scores_reseaux_actuarai"] = scores_ml
+                st.success("Les quatre réseaux de neurones ont été entraînés.")
+    except Exception as exc:
+        st.error(f"Erreur pendant l'entraînement du réseau de neurones : {exc}")
+
+if "modeles_reseaux_actuarai" in st.session_state:
+    if x < age_min(generation):
+        st.warning("Corrigez l'âge et la génération pour afficher les prédictions ML.")
+    else:
+        modeles_ml = st.session_state["modeles_reseaux_actuarai"]
+        scores_ml = st.session_state["scores_reseaux_actuarai"]
+        date_eval = int(st.session_state.get("date_evaluation", 0))
+        params_ml = pd.DataFrame([{
+            "x": x, "m": m, "n": n, "i": i, "A": A,
+            "mp": mp, "generation": generation, "t": date_eval,
+        }])
+
+        predictions_ml = {}
+        for cible in CIBLES:
+            X_courant = preparer_features(params_ml, cible)
+            valeur = float(modeles_ml[cible].predict(X_courant)[0]) * float(A)
+            # Conditions aux limites actuarielles reprises de ml.py.
+            if cible == "reserve_annuelle" and (date_eval <= 0 or date_eval >= mp + n):
+                valeur = 0.0
+            elif cible == "reserve_unique" and date_eval >= mp + n:
+                valeur = 0.0
+            predictions_ml[cible] = max(0.0, valeur)
+
+        st.markdown("#### Comparaison actuariel / réseau de neurones")
+        try:
+            actuariel_resultat = prix(x, m, n, i, A, mp, generation)
+            actuariel_ra = reserve(x, m, n, i, A, mp, generation, date_eval, "annuelle")
+            actuariel_ru = reserve(x, m, n, i, A, mp, generation, date_eval, "unique")
+            comparaison = pd.DataFrame({
+                "Indicateur": ["Prime unique", "Prime annuelle", "Réserve — primes annuelles", "Réserve — prime unique"],
+                "Actuariel (€)": [
+                    actuariel_resultat.prime_unique, actuariel_resultat.prime_annuelle,
+                    actuariel_ra, actuariel_ru,
+                ],
+                "Réseau de neurones (€)": [
+                    predictions_ml["prime_unique"], predictions_ml["prime_annuelle"],
+                    predictions_ml["reserve_annuelle"], predictions_ml["reserve_unique"],
+                ],
+            })
+            comparaison["Écart absolu (€)"] = (
+                comparaison["Réseau de neurones (€)"] - comparaison["Actuariel (€)"]
+            ).abs()
+            st.dataframe(
+                comparaison.style.format({
+                    "Actuariel (€)": "{:,.2f}",
+                    "Réseau de neurones (€)": "{:,.2f}",
+                    "Écart absolu (€)": "{:,.2f}",
+                }),
+                width="stretch",
+                hide_index=True,
+            )
+        except (ValueError, KeyError, ZeroDivisionError) as exc:
+            st.error(f"Comparaison impossible : {exc}")
+
+        st.markdown("#### Scores du réseau de neurones")
+        df_scores = pd.DataFrame(scores_ml).T.reset_index(names="Cible")
+        st.dataframe(
+            df_scores.style.format({
+                "RMSE (€)": "{:,.2f}",
+                "MAE (€)": "{:,.2f}",
+                "R²": "{:.3f}",
+            }),
+            width="stretch",
+            hide_index=True,
+        )
+        st.caption(
+            "Les scores RMSE, MAE et R² sont calculés sur un jeu de test séparé (20 %). "
+            "Ils évaluent le réseau de neurones ; ils ne démontrent pas à eux seuls "
+            "qu'il surpasse tous les autres algorithmes."
+        )
+
+st.markdown('<div class="footer">ActuarAI · Calcul actuariel et Machine Learning · Réseau de neurones MLP</div>', unsafe_allow_html=True)
