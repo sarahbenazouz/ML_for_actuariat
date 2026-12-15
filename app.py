@@ -11,7 +11,7 @@ from sklearn.preprocessing import StandardScaler
 
 from actuarial import GEN_MAX, GEN_MIN, age_min, prix, reserve
 from dataset import generer_dataset
-from ml import CIBLES, preparer_features
+from ml import entraine_tout, predire_tout, tableau_comparatif
 
 st.set_page_config(
     page_title="ActuarAI | Calculateur actuariel",
@@ -153,255 +153,342 @@ div.stDownloadButton>button { border:1px solid #b9d8d5; color:#08776f; backgroun
 </div>
 """, unsafe_allow_html=True)
 
-PROJECT_DIR = Path(__file__).resolve().parent
-TABLE_PATH = PROJECT_DIR / "tgf05.csv"
-TABLE_ACTUARIAL_PATH = PROJECT_DIR / "data" / "tgf05.csv"
+# ---------------------------------------------------------------------
+# Entraînement ML : on réutilise le module ml.py du projet
+# ---------------------------------------------------------------------
+@st.cache_resource(show_spinner=False)
+def entrainer_modeles(df_entrainement: pd.DataFrame):
+    """Entraîne et compare les modèles définis dans ml.py pour les 4 cibles."""
+    return entraine_tout(df_entrainement)
 
-if not TABLE_PATH.exists():
-    st.error("Le fichier tgf05.csv est introuvable. Placez-le à côté de app.py.")
-    st.stop()
 
-# actuarial.py attend data/tgf05.csv, alors que le CSV du dépôt est à la racine.
-# Cette copie locale évite de modifier le fichier actuarial.py de l'équipe.
-if not TABLE_ACTUARIAL_PATH.exists():
-    TABLE_ACTUARIAL_PATH.parent.mkdir(parents=True, exist_ok=True)
-    shutil.copy2(TABLE_PATH, TABLE_ACTUARIAL_PATH)
-
-# Paramètres du contrat
+# ---------------------------------------------------------------------
+# Paramètres du contrat et taille N
+# ---------------------------------------------------------------------
 st.sidebar.markdown("## Paramètres du contrat")
 st.sidebar.caption("Renseignez les caractéristiques de la rente.")
-x = int(st.sidebar.number_input("Âge à la souscription (x)", min_value=0, max_value=120, value=40, step=1,
-    help="Âge entier compris entre 0 et 120 ans. Le couple âge/génération doit exister dans TGF05."))
-mp = int(st.sidebar.number_input("Durée du différé (m')", min_value=0, max_value=120, value=5, step=1))
-m = int(st.sidebar.number_input("Nombre de primes (m)", min_value=1, max_value=120, value=2, step=1,
-    help="Nombre de versements de prime au début de chaque année."))
-n = int(st.sidebar.number_input("Nombre d'annuités (n)", min_value=1, max_value=120, value=20, step=1))
-i_percent = st.sidebar.number_input("Taux technique (i, en %)", min_value=0.0, max_value=100.0, value=1.5, step=0.25, format="%.2f")
+
+x = int(st.sidebar.number_input(
+    "Âge à la souscription (x)",
+    min_value=0, max_value=120, value=40, step=1,
+    help="Âge entier compris entre 0 et 120 ans. Le couple âge/génération doit exister dans TGF05.",
+))
+mp = int(st.sidebar.number_input(
+    "Durée du différé (m')", min_value=0, max_value=120, value=5, step=1
+))
+m = int(st.sidebar.number_input(
+    "Nombre de primes (m)", min_value=1, max_value=120, value=2, step=1,
+    help="Nombre de versements de prime au début de chaque année.",
+))
+n = int(st.sidebar.number_input(
+    "Nombre d'annuités (n)", min_value=1, max_value=120, value=20, step=1
+))
+i_percent = st.sidebar.number_input(
+    "Taux technique (i, en %)",
+    min_value=0.0, max_value=100.0, value=1.5, step=0.25, format="%.2f",
+)
 i = i_percent / 100
-A = st.sidebar.number_input("Montant annuel de la rente (A, en €)", min_value=0.01, max_value=1_000_000_000.0, value=1000.0, step=100.0, format="%.2f")
+A = st.sidebar.number_input(
+    "Montant annuel de la rente (A, en €)",
+    min_value=0.01, max_value=1_000_000_000.0,
+    value=1000.0, step=100.0, format="%.2f",
+)
+
 generation_min = max(GEN_MIN, 1996 - x)
 generation_default = min(GEN_MAX, max(generation_min, 1986))
-generation = int(st.sidebar.number_input("Année de naissance (génération)", min_value=generation_min,
-    max_value=GEN_MAX, value=generation_default, step=1,
-    help=f"Pour l'âge {x}, les générations valides vont de {generation_min} à {GEN_MAX}."))
+generation = int(st.sidebar.number_input(
+    "Année de naissance (génération)",
+    min_value=generation_min, max_value=GEN_MAX,
+    value=generation_default, step=1,
+    help=f"Pour l'âge {x}, les générations valides vont de {generation_min} à {GEN_MAX}.",
+))
+
 st.sidebar.divider()
 st.sidebar.markdown("## Dataset Machine Learning")
-st.sidebar.caption("Définissez le nombre de contrats à générer.")
 N = st.sidebar.slider("Taille du dataset (N)", min_value=1, max_value=200, value=100)
-st.sidebar.caption("ACTUARAI · Projet d'actuariat et Machine Learning")
+st.sidebar.caption("L'entraînement des modèles nécessite au moins 20 observations.")
 
+# Évite d'afficher des prédictions issues d'un ancien entraînement si N change.
+if st.session_state.get("n_ml_actuarai") not in (None, N):
+    st.session_state.pop("resultats_ml_actuarai", None)
+    st.session_state.pop("n_ml_actuarai", None)
+
+
+# ---------------------------------------------------------------------
 # 1. Calcul actuariel
+# ---------------------------------------------------------------------
 st.markdown('<div class="eyebrow">01 / Calcul actuariel</div>', unsafe_allow_html=True)
 st.markdown('<div class="section-heading">Résultats actuariels</div>', unsafe_allow_html=True)
-st.markdown('<div class="section-caption">Synthèse des primes et des réserves pour les paramètres sélectionnés.</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="section-caption">Synthèse des primes et des réserves pour les paramètres sélectionnés.</div>',
+    unsafe_allow_html=True,
+)
+
+calcul_actuariel_valide = False
+resultat_actuariel = None
+date_eval = 0
 
 if x < age_min(generation):
-    st.error(f"Âge et génération incompatibles avec la table TGF05 : pour la génération {generation}, l'âge doit être au moins {age_min(generation)}.")
+    st.error(
+        f"Âge et génération incompatibles avec la table TGF05 : pour la génération "
+        f"{generation}, l'âge doit être au moins {age_min(generation)}."
+    )
 else:
     try:
-        resultats = prix(x, m, n, i, A, mp, generation)
-        pu, pa = resultats.prime_unique, resultats.prime_annuelle
-        c1, c2 = st.columns(2)
-        c1.metric("Prime unique actuarielle", f"{pu:,.2f} €")
-        c2.metric("Prime annuelle actuarielle", f"{pa:,.2f} €")
+        resultat_actuariel = prix(x, m, n, i, A, mp, generation)
+        calcul_actuariel_valide = True
+
+        col1, col2 = st.columns(2)
+        col1.metric("Prime unique actuarielle", f"{resultat_actuariel.prime_unique:,.2f} €")
+        col2.metric("Prime annuelle actuarielle", f"{resultat_actuariel.prime_annuelle:,.2f} €")
 
         st.markdown("#### Évaluation des réserves")
-        t = st.slider("Date d'évaluation (t, en années)", min_value=0, max_value=mp+n, value=0, key="date_evaluation",
-                      help="Déplacez le curseur pour observer l'évolution des réserves au cours du contrat.")
-        reserve_annuelle = reserve(x, m, n, i, A, mp, generation, t, "annuelle")
-        reserve_unique = reserve(x, m, n, i, A, mp, generation, t, "unique")
+        date_eval = st.slider(
+            "Date d'évaluation (t, en années)",
+            min_value=0, max_value=mp + n, value=0,
+            key="date_evaluation",
+            help="Déplacez le curseur pour observer les réserves à différentes dates du contrat.",
+        )
+        reserve_annuelle = reserve(x, m, n, i, A, mp, generation, date_eval, "annuelle")
+        reserve_unique = reserve(x, m, n, i, A, mp, generation, date_eval, "unique")
+
         r1, r2 = st.columns(2)
         r1.metric("Réserve — primes annuelles", f"{reserve_annuelle:,.2f} €")
         r2.metric("Réserve — prime unique", f"{reserve_unique:,.2f} €")
 
         with st.expander("Explorer l'évolution des réserves"):
-            dates = list(range(mp+n+1))
+            dates = list(range(mp + n + 1))
             df_reserves = pd.DataFrame({
                 "Année t": dates,
-                "Réserve — primes annuelles (€)": [reserve(x,m,n,i,A,mp,generation,k,"annuelle") for k in dates],
-                "Réserve — prime unique (€)": [reserve(x,m,n,i,A,mp,generation,k,"unique") for k in dates],
+                "Réserve — primes annuelles (€)": [
+                    reserve(x, m, n, i, A, mp, generation, k, "annuelle") for k in dates
+                ],
+                "Réserve — prime unique (€)": [
+                    reserve(x, m, n, i, A, mp, generation, k, "unique") for k in dates
+                ],
             })
             st.line_chart(df_reserves.set_index("Année t"), height=320)
             st.dataframe(df_reserves, width="stretch", hide_index=True)
 
         with st.expander("Consulter les paramètres du contrat"):
             df_parametres = pd.DataFrame({
-                "Paramètre": ["Âge (x)", "Nombre de primes (m)", "Annuités (n)", "Taux technique (i)", "Rente annuelle (A)", "Différé (m')", "Génération"],
-                "Valeur": [str(x), str(m), str(n), f"{i_percent:.2f} %", f"{A:,.2f} €", str(mp), str(generation)],
+                "Paramètre": ["Âge (x)", "Nombre de primes (m)", "Annuités (n)",
+                              "Taux technique (i)", "Rente annuelle (A)",
+                              "Différé (m')", "Génération", "Date d'évaluation (t)"],
+                "Valeur": [str(x), str(m), str(n), f"{i_percent:.2f} %",
+                           f"{A:,.2f} €", str(mp), str(generation), str(date_eval)],
             })
             st.dataframe(df_parametres, width="stretch", hide_index=True)
-    except (ValueError, KeyError, ZeroDivisionError) as exc:
-        st.error(f"Impossible d'effectuer le calcul : {exc}")
 
-# 2. Dataset
+    except (ValueError, KeyError, ZeroDivisionError) as exc:
+        st.error(f"Impossible d'effectuer le calcul actuariel : {exc}")
+
+
+
+# ---------------------------------------------------------------------
+# 2. Génération du dataset
+# ---------------------------------------------------------------------
 st.divider()
 st.markdown('<div class="eyebrow">02 / Préparation des données</div>', unsafe_allow_html=True)
 st.markdown('<div class="section-heading">Génération du dataset</div>', unsafe_allow_html=True)
-st.markdown('<div class="section-caption">Créez un jeu de données destiné à l’entraînement et à l’évaluation des modèles ML.</div>', unsafe_allow_html=True)
-st.info("Le dataset utilise les valeurs discrètes prévues dans le cahier des charges (x, m, n, i, A et m'), indépendamment des paramètres personnalisés du calcul actuariel.")
-g1, g2 = st.columns([1, 2])
-g1.metric("Taille sélectionnée", f"{N} contrats")
-g2.markdown("**À savoir**  \nLe dataset contient les paramètres des contrats, les primes et les réserves calculées pour chaque observation.")
-if st.button("Générer le dataset", type="primary"):
-    try:
-        with st.spinner("Génération du dataset en cours..."):
-            df = generer_dataset(N)
-        st.session_state["dataset_actuarai"] = df
-        st.success(f"Dataset généré avec succès : {len(df)} lignes et {len(df.columns)} colonnes.")
-    except Exception as exc:
-        st.error(f"Erreur pendant la génération du dataset : {exc}")
-if "dataset_actuarai" in st.session_state:
-    df = st.session_state["dataset_actuarai"]
-    st.markdown("#### Aperçu des données")
-    st.dataframe(df, width="stretch", hide_index=True)
-    csv_data = df.to_csv(index=False, sep=";").encode("utf-8-sig")
-    st.download_button("Télécharger le dataset (CSV)", data=csv_data,
-                       file_name="dataset_actuarai.csv", mime="text/csv")
-
-# 3. Estimations Machine Learning — réseau de neurones
-st.divider()
-st.markdown('<div class="eyebrow">03 / Intelligence artificielle</div>', unsafe_allow_html=True)
-st.markdown('<div class="section-heading">Estimations par réseau de neurones</div>', unsafe_allow_html=True)
 st.markdown(
-    '<div class="section-caption">Un réseau de neurones MLP est entraîné sur le dataset généré, '
-    'puis utilisé pour estimer les primes et les réserves du contrat sélectionné.</div>',
+    '<div class="section-caption">Créez un jeu de données destiné à l’entraînement et à l’évaluation des modèles ML.</div>',
     unsafe_allow_html=True,
 )
 st.info(
-    "Le réseau utilise le prétraitement actuariel défini dans ml.py : variables explicatives "
-    "adaptées à chaque cible et apprentissage sur les montants rapportés à A. "
-    "Les prédictions sont ensuite reconverties en euros."
+    "Le dataset est généré à partir des valeurs discrètes prévues dans le cahier des charges. "
+    "Il est indépendant des paramètres personnalisés utilisés pour le calcul actuariel."
 )
 
-@st.cache_resource(show_spinner=False)
-def entrainer_reseaux_neurones(df_entrainement: pd.DataFrame):
-    """Entraîne un MLP par cible et calcule les scores sur un jeu de test."""
-    if len(df_entrainement) < 20:
-        raise ValueError("Il faut au moins 20 observations pour entraîner et évaluer le réseau.")
+g1, g2 = st.columns([1, 2])
+g1.metric("Taille sélectionnée", f"{N} contrats")
+g2.markdown(
+    "**À savoir**  \nLe dataset contient les paramètres des contrats, les primes "
+    "et les réserves calculées pour chaque observation."
+)
 
-    modeles = {}
-    scores = {}
-    for cible in CIBLES:
-        X = preparer_features(df_entrainement, cible)
-        y_unitaire = df_entrainement[cible] / df_entrainement["A"]
-        A_values = df_entrainement["A"]
-
-        X_train, X_test, y_train, y_test, _, A_test = train_test_split(
-            X, y_unitaire, A_values, test_size=0.2, random_state=42
-        )
-
-        reseau = Pipeline([
-            ("scaler", StandardScaler()),
-            ("model", MLPRegressor(
-                hidden_layer_sizes=(32,),
-                activation="relu",
-                solver="lbfgs",
-                alpha=0.1,
-                max_iter=2000,
-                tol=1e-3,
-                random_state=42,
-            )),
-        ])
-        reseau.fit(X_train, y_train)
-        prediction_test_euros = reseau.predict(X_test) * A_test.to_numpy()
-        vrai_test_euros = y_test.to_numpy() * A_test.to_numpy()
-
-        modeles[cible] = reseau
-        scores[cible] = {
-            "RMSE (€)": float(np.sqrt(mean_squared_error(vrai_test_euros, prediction_test_euros))),
-            "MAE (€)": float(mean_absolute_error(vrai_test_euros, prediction_test_euros)),
-            "R²": float(r2_score(vrai_test_euros, prediction_test_euros)),
-            "Observations train": int(len(X_train)),
-            "Observations test": int(len(X_test)),
-        }
-    return modeles, scores
-
-
-if st.button("Entraîner le réseau de neurones", type="primary"):
+if st.button("Générer le dataset", type="primary"):
     try:
-        with st.spinner("Entraînement des quatre réseaux de neurones en cours..."):
-            if "dataset_actuarai" not in st.session_state:
-                st.session_state["dataset_actuarai"] = generer_dataset(N, seed=42)
-            df_ml = st.session_state["dataset_actuarai"]
-            if len(df_ml) < 20:
-                st.error("Le dataset contient moins de 20 lignes. Augmentez N à au moins 20.")
-            else:
-                modeles_ml, scores_ml = entrainer_reseaux_neurones(df_ml)
-                st.session_state["modeles_reseaux_actuarai"] = modeles_ml
-                st.session_state["scores_reseaux_actuarai"] = scores_ml
-                st.success("Les quatre réseaux de neurones ont été entraînés.")
+        with st.spinner("Génération du dataset en cours..."):
+            df_genere = generer_dataset(N)
+        st.session_state["dataset_actuarai"] = df_genere
+        # Un nouveau dataset invalide les anciens résultats ML.
+        st.session_state.pop("resultats_ml_actuarai", None)
+        st.success(f"Dataset généré : {len(df_genere)} lignes et {len(df_genere.columns)} colonnes.")
     except Exception as exc:
-        st.error(f"Erreur pendant l'entraînement du réseau de neurones : {exc}")
+        st.error(f"Erreur pendant la génération du dataset : {exc}")
 
-if "modeles_reseaux_actuarai" in st.session_state:
-    if x < age_min(generation):
-        st.warning("Corrigez l'âge et la génération pour afficher les prédictions ML.")
-    else:
-        modeles_ml = st.session_state["modeles_reseaux_actuarai"]
-        scores_ml = st.session_state["scores_reseaux_actuarai"]
-        date_eval = int(st.session_state.get("date_evaluation", 0))
-        params_ml = pd.DataFrame([{
-            "x": x, "m": m, "n": n, "i": i, "A": A,
-            "mp": mp, "generation": generation, "t": date_eval,
-        }])
+if "dataset_actuarai" in st.session_state:
+    df_affiche = st.session_state["dataset_actuarai"]
+    st.markdown("#### Aperçu des données")
+    st.dataframe(df_affiche, width="stretch", hide_index=True)
+    csv_data = df_affiche.to_csv(index=False, sep=";").encode("utf-8-sig")
+    st.download_button(
+        "Télécharger le dataset (CSV)",
+        data=csv_data,
+        file_name="dataset_actuarai.csv",
+        mime="text/csv",
+    )
 
-        predictions_ml = {}
-        for cible in CIBLES:
-            X_courant = preparer_features(params_ml, cible)
-            valeur = float(modeles_ml[cible].predict(X_courant)[0]) * float(A)
-            # Conditions aux limites actuarielles reprises de ml.py.
-            if cible == "reserve_annuelle" and (date_eval <= 0 or date_eval >= mp + n):
-                valeur = 0.0
-            elif cible == "reserve_unique" and date_eval >= mp + n:
-                valeur = 0.0
-            predictions_ml[cible] = max(0.0, valeur)
 
-        st.markdown("#### Comparaison actuariel / réseau de neurones")
+# ---------------------------------------------------------------------
+# 3. Entraînement, prédictions et comparaison ML
+# ---------------------------------------------------------------------
+st.divider()
+st.markdown('<div class="eyebrow">03 / Intelligence artificielle</div>', unsafe_allow_html=True)
+st.markdown('<div class="section-heading">Estimations Machine Learning</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="section-caption">Comparaison des modèles ML et de leurs estimations avec les calculs actuariels.</div>',
+    unsafe_allow_html=True,
+)
+st.info(
+    "Les modèles et leurs critères de sélection proviennent de ml.py. "
+    "Pour chaque grandeur (prime ou réserve), le modèle retenu est celui qui obtient "
+    "la meilleure RMSE en validation croisée."
+)
+
+if N < 20:
+    st.warning("Choisissez N ≥ 20 pour entraîner et évaluer les modèles de Machine Learning.")
+else:
+    if st.button("Entraîner et comparer les modèles ML", type="primary"):
         try:
-            actuariel_resultat = prix(x, m, n, i, A, mp, generation)
-            actuariel_ra = reserve(x, m, n, i, A, mp, generation, date_eval, "annuelle")
-            actuariel_ru = reserve(x, m, n, i, A, mp, generation, date_eval, "unique")
+            if "dataset_actuarai" not in st.session_state or len(st.session_state["dataset_actuarai"]) != N:
+                with st.spinner("Génération du dataset pour l'entraînement..."):
+                    st.session_state["dataset_actuarai"] = generer_dataset(N, seed=42)
+
+            df_ml = st.session_state["dataset_actuarai"]
+            with st.spinner(
+                "Entraînement et comparaison des modèles pour les quatre cibles. "
+                "Cette opération peut prendre quelques minutes..."
+            ):
+                resultats_ml = entrainer_modeles(df_ml)
+
+            st.session_state["resultats_ml_actuarai"] = resultats_ml
+            st.session_state["n_ml_actuarai"] = len(df_ml)
+            st.success("Les modèles ML ont été entraînés et comparés.")
+
+        except Exception as exc:
+            st.error(f"Erreur pendant l'entraînement des modèles ML : {exc}")
+
+if "resultats_ml_actuarai" in st.session_state:
+    resultats_ml = st.session_state["resultats_ml_actuarai"]
+
+    if calcul_actuariel_valide:
+        params_prediction = {
+            "x": x,
+            "m": m,
+            "n": n,
+            "i": i,
+            "A": A,
+            "mp": mp,
+            "generation": generation,
+            "t": date_eval,
+        }
+
+        try:
+            predictions_ml = predire_tout(resultats_ml, params_prediction)
+
+            st.markdown("#### Comparaison des prix et des réserves")
             comparaison = pd.DataFrame({
-                "Indicateur": ["Prime unique", "Prime annuelle", "Réserve — primes annuelles", "Réserve — prime unique"],
-                "Actuariel (€)": [
-                    actuariel_resultat.prime_unique, actuariel_resultat.prime_annuelle,
-                    actuariel_ra, actuariel_ru,
+                "Indicateur": [
+                    "Prime unique",
+                    "Prime annuelle",
+                    "Réserve — primes annuelles",
+                    "Réserve — prime unique",
                 ],
-                "Réseau de neurones (€)": [
-                    predictions_ml["prime_unique"], predictions_ml["prime_annuelle"],
-                    predictions_ml["reserve_annuelle"], predictions_ml["reserve_unique"],
+                "Actuariel (€)": [
+                    resultat_actuariel.prime_unique,
+                    resultat_actuariel.prime_annuelle,
+                    reserve(x, m, n, i, A, mp, generation, date_eval, "annuelle"),
+                    reserve(x, m, n, i, A, mp, generation, date_eval, "unique"),
+                ],
+                "Estimation ML (€)": [
+                    predictions_ml["prime_unique"],
+                    predictions_ml["prime_annuelle"],
+                    predictions_ml["reserve_annuelle"],
+                    predictions_ml["reserve_unique"],
+                ],
+                "Modèle retenu": [
+                    resultats_ml["prime_unique"].meilleur,
+                    resultats_ml["prime_annuelle"].meilleur,
+                    resultats_ml["reserve_annuelle"].meilleur,
+                    resultats_ml["reserve_unique"].meilleur,
                 ],
             })
             comparaison["Écart absolu (€)"] = (
-                comparaison["Réseau de neurones (€)"] - comparaison["Actuariel (€)"]
+                comparaison["Estimation ML (€)"] - comparaison["Actuariel (€)"]
             ).abs()
+
             st.dataframe(
                 comparaison.style.format({
                     "Actuariel (€)": "{:,.2f}",
-                    "Réseau de neurones (€)": "{:,.2f}",
+                    "Estimation ML (€)": "{:,.2f}",
                     "Écart absolu (€)": "{:,.2f}",
                 }),
                 width="stretch",
                 hide_index=True,
             )
+
         except (ValueError, KeyError, ZeroDivisionError) as exc:
             st.error(f"Comparaison impossible : {exc}")
+    else:
+        st.warning(
+            "Les modèles sont entraînés, mais les prédictions du contrat ne sont pas affichées "
+            "tant que les paramètres actuariels ne sont pas valides."
+        )
 
-        st.markdown("#### Scores du réseau de neurones")
-        df_scores = pd.DataFrame(scores_ml).T.reset_index(names="Cible")
+    st.markdown("#### Scores de chaque modèle ML")
+    df_scores = tableau_comparatif(resultats_ml).copy()
+    colonnes_hyperparametres = [
+        colonne for colonne in df_scores.columns
+        if "hyperparam" in str(colonne).lower()
+    ]
+    if colonnes_hyperparametres:
+        df_scores = df_scores.drop(columns=colonnes_hyperparametres)
+    df_scores = df_scores.rename(columns={
+        "cible": "Cible",
+        "modele": "Modèle",
+        "retenu": "Modèle retenu",
+        "cv_rmse": "RMSE CV (€)",
+        "cv_r2": "R² CV",
+        "test_rmse": "RMSE test (€)",
+        "test_mae": "MAE test (€)",
+        "test_r2": "R² test",
+    })
+    st.dataframe(
+        df_scores.style.format({
+            "RMSE CV (€)": "{:,.2f}",
+            "R² CV": "{:.3f}",
+            "RMSE test (€)": "{:,.2f}",
+            "MAE test (€)": "{:,.2f}",
+            "R² test": "{:.3f}",
+        }),
+        width="stretch",
+        hide_index=True,
+    )
+    st.caption(
+        "Les scores de test sont calculés sur une partie des données non utilisée "
+        "pour l'ajustement du modèle (20 %). La RMSE de validation croisée sert "
+        "à sélectionner le modèle retenu pour chaque cible. Un R² négatif indique "
+        "que le modèle fait moins bien, sur l'échantillon considéré, qu'une prédiction "
+        "constante égale à la moyenne."
+    )
+
+    with st.expander("Voir les paramètres du contrat"):
+        st.markdown("**Paramètres du contrat utilisés pour la prédiction**")
         st.dataframe(
-            df_scores.style.format({
-                "RMSE (€)": "{:,.2f}",
-                "MAE (€)": "{:,.2f}",
-                "R²": "{:.3f}",
+            pd.DataFrame({
+                "Paramètre": ["x", "m", "n", "i", "A", "m'", "Génération", "t"],
+                "Valeur": [
+                    x, m, n, f"{i_percent:.2f} %", f"{A:,.2f} €",
+                    mp, generation, date_eval,
+                ],
             }),
             width="stretch",
             hide_index=True,
         )
-        st.caption(
-            "Les scores RMSE, MAE et R² sont calculés sur un jeu de test séparé (20 %). "
-            "Ils évaluent le réseau de neurones ; ils ne démontrent pas à eux seuls "
-            "qu'il surpasse tous les autres algorithmes."
-        )
 
-st.markdown('<div class="footer">ActuarAI · Calcul actuariel et Machine Learning · Réseau de neurones MLP</div>', unsafe_allow_html=True)
+st.markdown(
+    '<div class="footer">ActuarAI · Calcul actuariel et Machine Learning · Comparaison multi-modèles</div>',
+    unsafe_allow_html=True,
+)
