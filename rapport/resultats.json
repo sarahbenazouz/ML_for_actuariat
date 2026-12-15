@@ -1,0 +1,1069 @@
+{
+ "dataset_describe": [
+  {
+   "var": "x",
+   "mean": 40.3,
+   "std": 14.103,
+   "min": 20.0,
+   "50%": 40.0,
+   "max": 60.0
+  },
+  {
+   "var": "m",
+   "mean": 9.865,
+   "std": 11.114,
+   "min": 1.0,
+   "50%": 5.0,
+   "max": 40.0
+  },
+  {
+   "var": "n",
+   "mean": 18.075,
+   "std": 13.79,
+   "min": 1.0,
+   "50%": 20.0,
+   "max": 40.0
+  },
+  {
+   "var": "i",
+   "mean": 0.012,
+   "std": 0.008,
+   "min": 0.0,
+   "50%": 0.01,
+   "max": 0.025
+  },
+  {
+   "var": "A",
+   "mean": 550.75,
+   "std": 611.91,
+   "min": 50.0,
+   "50%": 200.0,
+   "max": 2000.0
+  },
+  {
+   "var": "mp",
+   "mean": 23.18,
+   "std": 14.247,
+   "min": 0.0,
+   "50%": 30.0,
+   "max": 40.0
+  },
+  {
+   "var": "generation",
+   "mean": 1979.285,
+   "std": 17.866,
+   "min": 1940.0,
+   "50%": 1982.5,
+   "max": 2005.0
+  },
+  {
+   "var": "t",
+   "mean": 20.025,
+   "std": 16.349,
+   "min": 0.0,
+   "50%": 15.0,
+   "max": 72.0
+  },
+  {
+   "var": "prime_unique",
+   "mean": 4642.805,
+   "std": 7120.642,
+   "min": 23.001,
+   "50%": 1510.38,
+   "max": 57749.068
+  },
+  {
+   "var": "prime_annuelle",
+   "mean": 2043.825,
+   "std": 4539.729,
+   "min": 2.344,
+   "50%": 353.706,
+   "max": 29428.3
+  },
+  {
+   "var": "reserve_annuelle",
+   "mean": 3604.861,
+   "std": 6057.326,
+   "min": 0.0,
+   "50%": 1011.537,
+   "max": 33355.291
+  },
+  {
+   "var": "reserve_unique",
+   "mean": 4134.302,
+   "std": 6465.585,
+   "min": 0.0,
+   "50%": 1409.684,
+   "max": 33355.291
+  }
+ ],
+ "cibles_stats": {
+  "prime_unique": {
+   "moy": 4642.804532863429,
+   "med": 1510.379694655397,
+   "max": 57749.067650479206,
+   "part_nulles": 0.0
+  },
+  "prime_annuelle": {
+   "moy": 2043.8254891089705,
+   "med": 353.70551747571324,
+   "max": 29428.300097846863,
+   "part_nulles": 0.0
+  },
+  "reserve_annuelle": {
+   "moy": 3604.8609397810674,
+   "med": 1011.5374167248017,
+   "max": 33355.29119685528,
+   "part_nulles": 0.075
+  },
+  "reserve_unique": {
+   "moy": 4134.301776217463,
+   "med": 1409.6836198574752,
+   "max": 33355.29119685528,
+   "part_nulles": 0.03
+  }
+ },
+ "corr_cibles": {
+  "prime_unique": {
+   "x": -0.18,
+   "m": -0.03,
+   "n": 0.51,
+   "i": -0.02,
+   "A": 0.67,
+   "mp": -0.19,
+   "t": 0.09
+  },
+  "prime_annuelle": {
+   "x": -0.11,
+   "m": -0.62,
+   "n": 0.41,
+   "i": -0.01,
+   "A": 0.45,
+   "mp": -0.45,
+   "t": -0.11
+  },
+  "reserve_annuelle": {
+   "x": -0.13,
+   "m": 0.03,
+   "n": 0.47,
+   "i": 0.04,
+   "A": 0.6,
+   "mp": 0.02,
+   "t": 0.19
+  },
+  "reserve_unique": {
+   "x": -0.16,
+   "m": 0.03,
+   "n": 0.43,
+   "i": 0.06,
+   "A": 0.68,
+   "mp": -0.05,
+   "t": 0.02
+  }
+ },
+ "tableau": [
+  {
+   "cible": "prime_unique",
+   "modele": "ArbreDecision",
+   "retenu": false,
+   "cv_rmse": 2155.9766,
+   "cv_r2": 0.9079,
+   "test_rmse": 1856.2366,
+   "test_mae": 769.8704,
+   "test_r2": 0.9311
+  },
+  {
+   "cible": "prime_unique",
+   "modele": "RandomForest",
+   "retenu": false,
+   "cv_rmse": 1728.4942,
+   "cv_r2": 0.9408,
+   "test_rmse": 696.8652,
+   "test_mae": 376.7674,
+   "test_r2": 0.9903
+  },
+  {
+   "cible": "prime_unique",
+   "modele": "GradientBoosting",
+   "retenu": false,
+   "cv_rmse": 572.8236,
+   "cv_r2": 0.9935,
+   "test_rmse": 651.7567,
+   "test_mae": 337.8005,
+   "test_r2": 0.9915
+  },
+  {
+   "cible": "prime_unique",
+   "modele": "KNN",
+   "retenu": false,
+   "cv_rmse": 3140.0719,
+   "cv_r2": 0.8047,
+   "test_rmse": 3919.5024,
+   "test_mae": 1723.4744,
+   "test_r2": 0.6929
+  },
+  {
+   "cible": "prime_unique",
+   "modele": "RegressionLineaire",
+   "retenu": false,
+   "cv_rmse": 4868.3853,
+   "cv_r2": 0.5306,
+   "test_rmse": 7082.332,
+   "test_mae": 3054.8739,
+   "test_r2": -0.0028
+  },
+  {
+   "cible": "prime_unique",
+   "modele": "ReseauNeurones",
+   "retenu": true,
+   "cv_rmse": 365.6974,
+   "cv_r2": 0.9974,
+   "test_rmse": 303.8154,
+   "test_mae": 137.9009,
+   "test_r2": 0.9982
+  },
+  {
+   "cible": "prime_annuelle",
+   "modele": "ArbreDecision",
+   "retenu": false,
+   "cv_rmse": 1388.1849,
+   "cv_r2": 0.876,
+   "test_rmse": 614.1287,
+   "test_mae": 275.6839,
+   "test_r2": 0.9906
+  },
+  {
+   "cible": "prime_annuelle",
+   "modele": "RandomForest",
+   "retenu": false,
+   "cv_rmse": 870.9926,
+   "cv_r2": 0.9512,
+   "test_rmse": 668.0062,
+   "test_mae": 199.4855,
+   "test_r2": 0.9889
+  },
+  {
+   "cible": "prime_annuelle",
+   "modele": "GradientBoosting",
+   "retenu": false,
+   "cv_rmse": 357.2685,
+   "cv_r2": 0.9918,
+   "test_rmse": 752.9326,
+   "test_mae": 230.1081,
+   "test_r2": 0.9859
+  },
+  {
+   "cible": "prime_annuelle",
+   "modele": "KNN",
+   "retenu": false,
+   "cv_rmse": 3157.1282,
+   "cv_r2": 0.3588,
+   "test_rmse": 4492.4748,
+   "test_mae": 1448.0401,
+   "test_r2": 0.4991
+  },
+  {
+   "cible": "prime_annuelle",
+   "modele": "RegressionLineaire",
+   "retenu": false,
+   "cv_rmse": 3145.6573,
+   "cv_r2": 0.3635,
+   "test_rmse": 5421.5377,
+   "test_mae": 1746.4008,
+   "test_r2": 0.2704
+  },
+  {
+   "cible": "prime_annuelle",
+   "modele": "ReseauNeurones",
+   "retenu": true,
+   "cv_rmse": 276.0292,
+   "cv_r2": 0.9951,
+   "test_rmse": 224.6571,
+   "test_mae": 93.9063,
+   "test_r2": 0.9987
+  },
+  {
+   "cible": "reserve_annuelle",
+   "modele": "ArbreDecision",
+   "retenu": false,
+   "cv_rmse": 3455.5444,
+   "cv_r2": 0.6598,
+   "test_rmse": 1832.2719,
+   "test_mae": 863.6583,
+   "test_r2": 0.92
+  },
+  {
+   "cible": "reserve_annuelle",
+   "modele": "RandomForest",
+   "retenu": false,
+   "cv_rmse": 2234.4423,
+   "cv_r2": 0.8578,
+   "test_rmse": 1730.9416,
+   "test_mae": 853.3844,
+   "test_r2": 0.9286
+  },
+  {
+   "cible": "reserve_annuelle",
+   "modele": "GradientBoosting",
+   "retenu": false,
+   "cv_rmse": 2070.8888,
+   "cv_r2": 0.8778,
+   "test_rmse": 1378.4673,
+   "test_mae": 708.7893,
+   "test_r2": 0.9547
+  },
+  {
+   "cible": "reserve_annuelle",
+   "modele": "KNN",
+   "retenu": false,
+   "cv_rmse": 2853.2644,
+   "cv_r2": 0.7681,
+   "test_rmse": 2846.8002,
+   "test_mae": 1484.8321,
+   "test_r2": 0.8069
+  },
+  {
+   "cible": "reserve_annuelle",
+   "modele": "RegressionLineaire",
+   "retenu": false,
+   "cv_rmse": 3591.7252,
+   "cv_r2": 0.6325,
+   "test_rmse": 3532.31,
+   "test_mae": 1853.6131,
+   "test_r2": 0.7027
+  },
+  {
+   "cible": "reserve_annuelle",
+   "modele": "ReseauNeurones",
+   "retenu": true,
+   "cv_rmse": 847.6791,
+   "cv_r2": 0.9795,
+   "test_rmse": 836.591,
+   "test_mae": 447.5359,
+   "test_r2": 0.9833
+  },
+  {
+   "cible": "reserve_unique",
+   "modele": "ArbreDecision",
+   "retenu": false,
+   "cv_rmse": 2069.0743,
+   "cv_r2": 0.8949,
+   "test_rmse": 2248.2443,
+   "test_mae": 1158.9926,
+   "test_r2": 0.8872
+  },
+  {
+   "cible": "reserve_unique",
+   "modele": "RandomForest",
+   "retenu": false,
+   "cv_rmse": 1698.8396,
+   "cv_r2": 0.9292,
+   "test_rmse": 1540.2465,
+   "test_mae": 711.8096,
+   "test_r2": 0.9471
+  },
+  {
+   "cible": "reserve_unique",
+   "modele": "GradientBoosting",
+   "retenu": false,
+   "cv_rmse": 1640.2347,
+   "cv_r2": 0.934,
+   "test_rmse": 1359.102,
+   "test_mae": 768.0892,
+   "test_r2": 0.9588
+  },
+  {
+   "cible": "reserve_unique",
+   "modele": "KNN",
+   "retenu": false,
+   "cv_rmse": 2981.7625,
+   "cv_r2": 0.7818,
+   "test_rmse": 2922.9866,
+   "test_mae": 1463.3732,
+   "test_r2": 0.8093
+  },
+  {
+   "cible": "reserve_unique",
+   "modele": "RegressionLineaire",
+   "retenu": false,
+   "cv_rmse": 3459.358,
+   "cv_r2": 0.7063,
+   "test_rmse": 3843.3901,
+   "test_mae": 2135.0436,
+   "test_r2": 0.6703
+  },
+  {
+   "cible": "reserve_unique",
+   "modele": "ReseauNeurones",
+   "retenu": true,
+   "cv_rmse": 598.1573,
+   "cv_r2": 0.9912,
+   "test_rmse": 356.4465,
+   "test_mae": 221.5023,
+   "test_r2": 0.9972
+  }
+ ],
+ "hyperparams": {
+  "prime_unique": {
+   "modele": "ReseauNeurones",
+   "params": {
+    "model__alpha": 0.1,
+    "model__hidden_layer_sizes": [
+     64,
+     32
+    ]
+   }
+  },
+  "prime_annuelle": {
+   "modele": "ReseauNeurones",
+   "params": {
+    "model__alpha": 0.1,
+    "model__hidden_layer_sizes": [
+     32
+    ]
+   }
+  },
+  "reserve_annuelle": {
+   "modele": "ReseauNeurones",
+   "params": {
+    "model__alpha": 0.01,
+    "model__hidden_layer_sizes": [
+     64,
+     32
+    ]
+   }
+  },
+  "reserve_unique": {
+   "modele": "ReseauNeurones",
+   "params": {
+    "model__alpha": 0.1,
+    "model__hidden_layer_sizes": [
+     64,
+     32
+    ]
+   }
+  }
+ },
+ "n_split": {
+  "n_train": 160,
+  "n_test": 40,
+  "folds": 5
+ },
+ "features": {
+  "prime_unique": [
+   "x",
+   "m",
+   "n",
+   "i",
+   "mp",
+   "generation",
+   "v_mp",
+   "v_fin",
+   "age_debut_rente",
+   "age_fin_rente"
+  ],
+  "prime_annuelle": [
+   "x",
+   "m",
+   "n",
+   "i",
+   "mp",
+   "generation",
+   "v_mp",
+   "v_fin",
+   "age_debut_rente",
+   "age_fin_rente"
+  ],
+  "reserve_annuelle": [
+   "x",
+   "m",
+   "n",
+   "i",
+   "mp",
+   "generation",
+   "v_mp",
+   "v_fin",
+   "age_debut_rente",
+   "age_fin_rente",
+   "t",
+   "age_t",
+   "duree_restante",
+   "primes_restantes",
+   "est_t0",
+   "est_fin"
+  ],
+  "reserve_unique": [
+   "x",
+   "m",
+   "n",
+   "i",
+   "mp",
+   "generation",
+   "v_mp",
+   "v_fin",
+   "age_debut_rente",
+   "age_fin_rente",
+   "t",
+   "age_t",
+   "duree_restante",
+   "primes_restantes",
+   "est_t0",
+   "est_fin"
+  ]
+ },
+ "hors_echantillon": [
+  {
+   "cible": "prime_unique",
+   "modele": "ReseauNeurones",
+   "rmse": 427.8833,
+   "mae": 174.5654,
+   "r2": 0.9984,
+   "erreur_rel_mediane": 0.0208,
+   "n_ref": 2000
+  },
+  {
+   "cible": "prime_annuelle",
+   "modele": "ReseauNeurones",
+   "rmse": 488.0462,
+   "mae": 161.2137,
+   "r2": 0.9959,
+   "erreur_rel_mediane": 0.0536,
+   "n_ref": 2000
+  },
+  {
+   "cible": "reserve_annuelle",
+   "modele": "ReseauNeurones",
+   "rmse": 1310.6807,
+   "mae": 540.0065,
+   "r2": 0.9739,
+   "erreur_rel_mediane": 0.1286,
+   "n_ref": 2000
+  },
+  {
+   "cible": "reserve_unique",
+   "modele": "ReseauNeurones",
+   "rmse": 762.3355,
+   "mae": 339.8166,
+   "r2": 0.9924,
+   "erreur_rel_mediane": 0.0676,
+   "n_ref": 2000
+  }
+ ],
+ "learning_curves": {
+  "prime_unique": [
+   {
+    "taille_train": 32,
+    "rmse_train_moy": 72.8,
+    "rmse_train_std": 6.6,
+    "rmse_val_moy": 2049.6,
+    "rmse_val_std": 434.0
+   },
+   {
+    "taille_train": 53,
+    "rmse_train_moy": 64.5,
+    "rmse_train_std": 7.7,
+    "rmse_val_moy": 1202.4,
+    "rmse_val_std": 616.1
+   },
+   {
+    "taille_train": 74,
+    "rmse_train_moy": 54.6,
+    "rmse_train_std": 3.4,
+    "rmse_val_moy": 519.5,
+    "rmse_val_std": 223.0
+   },
+   {
+    "taille_train": 96,
+    "rmse_train_moy": 49.0,
+    "rmse_train_std": 6.5,
+    "rmse_val_moy": 379.5,
+    "rmse_val_std": 180.1
+   },
+   {
+    "taille_train": 117,
+    "rmse_train_moy": 47.5,
+    "rmse_train_std": 4.4,
+    "rmse_val_moy": 244.1,
+    "rmse_val_std": 106.6
+   },
+   {
+    "taille_train": 138,
+    "rmse_train_moy": 43.5,
+    "rmse_train_std": 2.2,
+    "rmse_val_moy": 234.1,
+    "rmse_val_std": 67.0
+   },
+   {
+    "taille_train": 160,
+    "rmse_train_moy": 45.7,
+    "rmse_train_std": 6.3,
+    "rmse_val_moy": 204.7,
+    "rmse_val_std": 51.1
+   }
+  ],
+  "prime_annuelle": [
+   {
+    "taille_train": 32,
+    "rmse_train_moy": 114.1,
+    "rmse_train_std": 29.4,
+    "rmse_val_moy": 2199.8,
+    "rmse_val_std": 818.7
+   },
+   {
+    "taille_train": 53,
+    "rmse_train_moy": 75.5,
+    "rmse_train_std": 16.6,
+    "rmse_val_moy": 1209.0,
+    "rmse_val_std": 599.3
+   },
+   {
+    "taille_train": 74,
+    "rmse_train_moy": 83.4,
+    "rmse_train_std": 6.5,
+    "rmse_val_moy": 668.7,
+    "rmse_val_std": 250.3
+   },
+   {
+    "taille_train": 96,
+    "rmse_train_moy": 68.8,
+    "rmse_train_std": 6.8,
+    "rmse_val_moy": 477.7,
+    "rmse_val_std": 171.4
+   },
+   {
+    "taille_train": 117,
+    "rmse_train_moy": 77.9,
+    "rmse_train_std": 8.5,
+    "rmse_val_moy": 305.7,
+    "rmse_val_std": 127.3
+   },
+   {
+    "taille_train": 138,
+    "rmse_train_moy": 71.8,
+    "rmse_train_std": 7.5,
+    "rmse_val_moy": 304.9,
+    "rmse_val_std": 116.5
+   },
+   {
+    "taille_train": 160,
+    "rmse_train_moy": 74.2,
+    "rmse_train_std": 11.8,
+    "rmse_val_moy": 257.5,
+    "rmse_val_std": 79.9
+   }
+  ],
+  "reserve_annuelle": [
+   {
+    "taille_train": 32,
+    "rmse_train_moy": 7.6,
+    "rmse_train_std": 2.2,
+    "rmse_val_moy": 2536.8,
+    "rmse_val_std": 477.9
+   },
+   {
+    "taille_train": 53,
+    "rmse_train_moy": 7.7,
+    "rmse_train_std": 0.6,
+    "rmse_val_moy": 1773.0,
+    "rmse_val_std": 281.3
+   },
+   {
+    "taille_train": 74,
+    "rmse_train_moy": 7.7,
+    "rmse_train_std": 0.5,
+    "rmse_val_moy": 1304.9,
+    "rmse_val_std": 237.6
+   },
+   {
+    "taille_train": 96,
+    "rmse_train_moy": 8.2,
+    "rmse_train_std": 0.5,
+    "rmse_val_moy": 1078.0,
+    "rmse_val_std": 285.2
+   },
+   {
+    "taille_train": 117,
+    "rmse_train_moy": 8.9,
+    "rmse_train_std": 1.1,
+    "rmse_val_moy": 818.4,
+    "rmse_val_std": 167.3
+   },
+   {
+    "taille_train": 138,
+    "rmse_train_moy": 10.5,
+    "rmse_train_std": 1.7,
+    "rmse_val_moy": 944.3,
+    "rmse_val_std": 196.8
+   },
+   {
+    "taille_train": 160,
+    "rmse_train_moy": 9.3,
+    "rmse_train_std": 1.1,
+    "rmse_val_moy": 785.0,
+    "rmse_val_std": 177.9
+   }
+  ],
+  "reserve_unique": [
+   {
+    "taille_train": 32,
+    "rmse_train_moy": 59.6,
+    "rmse_train_std": 11.9,
+    "rmse_val_moy": 2356.1,
+    "rmse_val_std": 375.4
+   },
+   {
+    "taille_train": 53,
+    "rmse_train_moy": 50.8,
+    "rmse_train_std": 6.9,
+    "rmse_val_moy": 1506.6,
+    "rmse_val_std": 198.7
+   },
+   {
+    "taille_train": 74,
+    "rmse_train_moy": 46.9,
+    "rmse_train_std": 4.5,
+    "rmse_val_moy": 1012.5,
+    "rmse_val_std": 164.2
+   },
+   {
+    "taille_train": 96,
+    "rmse_train_moy": 42.4,
+    "rmse_train_std": 2.4,
+    "rmse_val_moy": 749.2,
+    "rmse_val_std": 222.2
+   },
+   {
+    "taille_train": 117,
+    "rmse_train_moy": 40.1,
+    "rmse_train_std": 3.0,
+    "rmse_val_moy": 593.8,
+    "rmse_val_std": 151.2
+   },
+   {
+    "taille_train": 138,
+    "rmse_train_moy": 36.2,
+    "rmse_train_std": 2.8,
+    "rmse_val_moy": 551.5,
+    "rmse_val_std": 148.1
+   },
+   {
+    "taille_train": 160,
+    "rmse_train_moy": 35.5,
+    "rmse_train_std": 2.7,
+    "rmse_val_moy": 440.4,
+    "rmse_val_std": 164.9
+   }
+  ]
+ },
+ "etude_N": [
+  {
+   "N": 20,
+   "n_train": 16,
+   "n_test": 4,
+   "cv_rmse": 2045.1002,
+   "cv_r2": 0.7274,
+   "test_r2": 0.759,
+   "ref_rmse": 6263.9663,
+   "ref_r2": 0.6611,
+   "ref_err_rel": 0.45,
+   "cible": "prime_unique"
+  },
+  {
+   "N": 50,
+   "n_train": 40,
+   "n_test": 10,
+   "cv_rmse": 2522.1072,
+   "cv_r2": 0.7192,
+   "test_r2": 0.9681,
+   "ref_rmse": 1533.9118,
+   "ref_r2": 0.9797,
+   "ref_err_rel": 0.134,
+   "cible": "prime_unique"
+  },
+  {
+   "N": 100,
+   "n_train": 80,
+   "n_test": 20,
+   "cv_rmse": 1926.9378,
+   "cv_r2": 0.9161,
+   "test_r2": 0.9991,
+   "ref_rmse": 957.6458,
+   "ref_r2": 0.9921,
+   "ref_err_rel": 0.0727,
+   "cible": "prime_unique"
+  },
+  {
+   "N": 150,
+   "n_train": 120,
+   "n_test": 30,
+   "cv_rmse": 602.545,
+   "cv_r2": 0.9939,
+   "test_r2": 0.9964,
+   "ref_rmse": 489.7021,
+   "ref_r2": 0.9979,
+   "ref_err_rel": 0.0331,
+   "cible": "prime_unique"
+  },
+  {
+   "N": 200,
+   "n_train": 160,
+   "n_test": 40,
+   "cv_rmse": 365.6974,
+   "cv_r2": 0.9974,
+   "test_r2": 0.9982,
+   "ref_rmse": 427.8833,
+   "ref_r2": 0.9984,
+   "ref_err_rel": 0.0208,
+   "cible": "prime_unique"
+  },
+  {
+   "N": 20,
+   "n_train": 16,
+   "n_test": 4,
+   "cv_rmse": 997.3817,
+   "cv_r2": -1.3844,
+   "test_r2": 0.531,
+   "ref_rmse": 5322.0035,
+   "ref_r2": 0.5171,
+   "ref_err_rel": 0.6455,
+   "cible": "prime_annuelle"
+  },
+  {
+   "N": 50,
+   "n_train": 40,
+   "n_test": 10,
+   "cv_rmse": 905.9712,
+   "cv_r2": 0.8637,
+   "test_r2": 0.409,
+   "ref_rmse": 3125.845,
+   "ref_r2": 0.8334,
+   "ref_err_rel": 0.3431,
+   "cible": "prime_annuelle"
+  },
+  {
+   "N": 100,
+   "n_train": 80,
+   "n_test": 20,
+   "cv_rmse": 1154.505,
+   "cv_r2": 0.9494,
+   "test_r2": 0.9218,
+   "ref_rmse": 1053.9083,
+   "ref_r2": 0.9811,
+   "ref_err_rel": 0.1611,
+   "cible": "prime_annuelle"
+  },
+  {
+   "N": 150,
+   "n_train": 120,
+   "n_test": 30,
+   "cv_rmse": 619.2872,
+   "cv_r2": 0.9788,
+   "test_r2": 0.9984,
+   "ref_rmse": 748.6812,
+   "ref_r2": 0.9904,
+   "ref_err_rel": 0.0948,
+   "cible": "prime_annuelle"
+  },
+  {
+   "N": 200,
+   "n_train": 160,
+   "n_test": 40,
+   "cv_rmse": 147.2066,
+   "cv_r2": 0.9986,
+   "test_r2": 0.9995,
+   "ref_rmse": 344.3279,
+   "ref_r2": 0.998,
+   "ref_err_rel": 0.0315,
+   "cible": "prime_annuelle"
+  },
+  {
+   "N": 20,
+   "n_train": 16,
+   "n_test": 4,
+   "cv_rmse": 2798.5871,
+   "cv_r2": 0.3085,
+   "test_r2": 0.3663,
+   "ref_rmse": 5801.4774,
+   "ref_r2": 0.4896,
+   "ref_err_rel": 0.6176,
+   "cible": "reserve_annuelle"
+  },
+  {
+   "N": 50,
+   "n_train": 40,
+   "n_test": 10,
+   "cv_rmse": 2287.7866,
+   "cv_r2": 0.8817,
+   "test_r2": 0.8152,
+   "ref_rmse": 3990.9861,
+   "ref_r2": 0.7585,
+   "ref_err_rel": 0.3865,
+   "cible": "reserve_annuelle"
+  },
+  {
+   "N": 100,
+   "n_train": 80,
+   "n_test": 20,
+   "cv_rmse": 1793.588,
+   "cv_r2": 0.9371,
+   "test_r2": 0.9698,
+   "ref_rmse": 2359.4903,
+   "ref_r2": 0.9156,
+   "ref_err_rel": 0.2359,
+   "cible": "reserve_annuelle"
+  },
+  {
+   "N": 150,
+   "n_train": 120,
+   "n_test": 30,
+   "cv_rmse": 1337.5236,
+   "cv_r2": 0.9544,
+   "test_r2": 0.9897,
+   "ref_rmse": 1326.6072,
+   "ref_r2": 0.9733,
+   "ref_err_rel": 0.1347,
+   "cible": "reserve_annuelle"
+  },
+  {
+   "N": 200,
+   "n_train": 160,
+   "n_test": 40,
+   "cv_rmse": 891.5564,
+   "cv_r2": 0.9774,
+   "test_r2": 0.9901,
+   "ref_rmse": 1334.1339,
+   "ref_r2": 0.973,
+   "ref_err_rel": 0.1219,
+   "cible": "reserve_annuelle"
+  },
+  {
+   "N": 20,
+   "n_train": 16,
+   "n_test": 4,
+   "cv_rmse": 2460.5809,
+   "cv_r2": 0.4493,
+   "test_r2": 0.5544,
+   "ref_rmse": 5926.4316,
+   "ref_r2": 0.5398,
+   "ref_err_rel": 0.5354,
+   "cible": "reserve_unique"
+  },
+  {
+   "N": 50,
+   "n_train": 40,
+   "n_test": 10,
+   "cv_rmse": 2129.4465,
+   "cv_r2": 0.896,
+   "test_r2": 0.89,
+   "ref_rmse": 3280.0755,
+   "ref_r2": 0.859,
+   "ref_err_rel": 0.2823,
+   "cible": "reserve_unique"
+  },
+  {
+   "N": 100,
+   "n_train": 80,
+   "n_test": 20,
+   "cv_rmse": 1579.5594,
+   "cv_r2": 0.9522,
+   "test_r2": 0.9833,
+   "ref_rmse": 1469.4856,
+   "ref_r2": 0.9717,
+   "ref_err_rel": 0.1291,
+   "cible": "reserve_unique"
+  },
+  {
+   "N": 150,
+   "n_train": 120,
+   "n_test": 30,
+   "cv_rmse": 816.7115,
+   "cv_r2": 0.9855,
+   "test_r2": 0.9943,
+   "ref_rmse": 801.6181,
+   "ref_r2": 0.9916,
+   "ref_err_rel": 0.0812,
+   "cible": "reserve_unique"
+  },
+  {
+   "N": 200,
+   "n_train": 160,
+   "n_test": 40,
+   "cv_rmse": 598.1573,
+   "cv_r2": 0.9912,
+   "test_r2": 0.9972,
+   "ref_rmse": 762.3355,
+   "ref_r2": 0.9924,
+   "ref_err_rel": 0.0676,
+   "cible": "reserve_unique"
+  }
+ ],
+ "exemple": {
+  "params": {
+   "x": 40,
+   "m": 10,
+   "n": 20,
+   "i": 0.015,
+   "A": 1000,
+   "mp": 10,
+   "generation": 1986
+  },
+  "t0": {
+   "prime_unique": [
+    14446.618190239364,
+    14899.209350771154
+   ],
+   "prime_annuelle": [
+    1547.7939619948334,
+    1581.3714772335857
+   ],
+   "reserve_annuelle": [
+    1.8189894035458565e-12,
+    0.0
+   ],
+   "reserve_unique": [
+    14446.618190239364,
+    14899.209350771154
+   ]
+  },
+  "t12": {
+   "reserve_annuelle": [
+    15437.93301418078,
+    15717.054497315832
+   ],
+   "reserve_unique": [
+    15437.93301418078,
+    15394.050477927889
+   ]
+  }
+ },
+ "importances": {
+  "prime_unique": {
+   "n": 0.721,
+   "age_debut_rente": 0.163,
+   "v_mp": 0.069,
+   "generation": 0.021,
+   "age_fin_rente": 0.014
+  },
+  "prime_annuelle": {
+   "m": 0.563,
+   "n": 0.309,
+   "age_debut_rente": 0.068,
+   "v_mp": 0.021,
+   "mp": 0.017
+  },
+  "reserve_annuelle": {
+   "n": 0.407,
+   "age_t": 0.148,
+   "duree_restante": 0.134,
+   "age_debut_rente": 0.131,
+   "primes_restantes": 0.102
+  },
+  "reserve_unique": {
+   "n": 0.47,
+   "age_t": 0.207,
+   "duree_restante": 0.123,
+   "age_debut_rente": 0.115,
+   "age_fin_rente": 0.029
+  }
+ }
+}

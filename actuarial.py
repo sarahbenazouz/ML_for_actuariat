@@ -31,7 +31,7 @@ Formules
     (Au contraire, à t = 0 la réserve "prime annuelle" vaut 0 : équivalence.)
 
 Table
-    data/tgf05.csv (colonnes generation;age;lx), générations 1900-2005, âges 0-120.
+    tgf05.csv (colonnes generation;age;lx), générations 1900-2005, âges 0-120.
     Pour une génération g < 1996 la table n'est définie qu'à partir de l'âge 1996-g,
     donc un couple (x, generation) n'est valide que si 1996 - x <= generation <= 2005.
     Au-delà de 120 ans, la probabilité de survie est nulle.
@@ -48,7 +48,10 @@ import pandas as pd
 AGE_MAX = 120
 GEN_MIN, GEN_MAX = 1900, 2005
 ANNEE_BASE = 1996                      # la table démarre en 1996
-CHEMIN_TABLE = Path(__file__).resolve().parent / "data" / "tgf05.csv"
+_RACINE = Path(__file__).resolve().parent
+# La table est à la racine du dépôt (data/ est ignoré par git) ; data/ reste accepté.
+CHEMIN_TABLE = next((p for p in (_RACINE / "tgf05.csv", _RACINE / "data" / "tgf05.csv") if p.exists()),
+                    _RACINE / "tgf05.csv")
 
 
 class Prix(NamedTuple):
